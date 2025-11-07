@@ -33,6 +33,9 @@
   - [Cleanup Strategies](#cleanup-strategies)
   - [Cleanup Configuration](#cleanup-configuration)
   - [Manual Cleanup Operations](#manual-cleanup-operations)
+- [Troubleshooting](#troubleshooting)
+  - [Resetting RailsPulse Tables](#resetting-railspulse-tables)
+  - [When to Use Reset](#when-to-use-reset)
 - [Separate Database Support](#separate-database-support)
   - [Configuration](#configuration)
   - [Database Configuration](#database-configuration)
@@ -373,6 +376,60 @@ rails rails_pulse:cleanup_stats
 ```ruby
 RailsPulse::CleanupJob.perform_later
 ```
+
+## Troubleshooting
+
+### Resetting RailsPulse Tables
+
+If you encounter schema inconsistencies, upgrade issues, or simply want a fresh start with your monitoring data, RailsPulse provides a reset utility.
+
+**⚠️ Warning**: This will **permanently delete all monitoring data**. Only use this if:
+- You don't need to preserve historical performance data
+- You're experiencing schema migration conflicts
+- You want to start with a clean slate
+
+**Run the reset:**
+```bash
+rails rails_pulse:reset
+```
+
+This command will:
+1. Drop all RailsPulse tables (operations, summaries, requests, routes, queries)
+2. Reload the schema from `db/rails_pulse_schema.rb` with the latest structure
+3. Recreate all tables with current column definitions
+4. Allow monitoring to resume immediately with fresh tables
+
+**Production safety:**
+- In production environments, you'll be prompted to type `DELETE ALL DATA` to confirm
+- In development/test, it runs immediately without confirmation
+- The task respects foreign key constraints when dropping tables
+
+### When to Use Reset
+
+**Good use cases:**
+- **After gem updates** - When upgrading RailsPulse introduces schema changes that conflict with existing tables
+- **Development/staging** - Quick way to clear test data and start fresh
+- **Schema conflicts** - Resolving "column already exists" or "table already exists" errors
+- **Fresh deployments** - When historical monitoring data isn't valuable
+
+**Alternative approaches:**
+- **For data preservation**: Use standard migrations (when available in future versions)
+- **For production**: Consider backing up monitoring data first with `pg_dump` or similar tools
+- **For partial resets**: Manually drop specific tables and run migrations
+
+**Example workflow for upgrades:**
+```bash
+# Update the gem
+bundle update rails_pulse
+
+# Reset tables to match new schema
+rails rails_pulse:reset
+
+# Restart your application
+# Monitoring resumes with the new schema
+```
+
+**Note**: Since RailsPulse data is monitoring/observability information (not user data), losing historical metrics is often acceptable. The reset utility provides a pragmatic solution when migration paths are complex.
 
 ## Separate Database Support
 

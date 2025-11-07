@@ -1,0 +1,3 @@
+- [Troubleshooting](#troubleshooting)
+  - [Resetting RailsPulse Tables](#resetting-railspulse-tables)
+  - [When to Use Reset](#when-to-use-reset)
